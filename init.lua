@@ -157,6 +157,7 @@ local guildclickies = {
     permafrost = { item = 'Frozen Barbarian Adventurer', text = 'Teleport to Permafrost' },
     permafrost2 = { item = 'Frozen Barbarian Adventuress', text = 'Teleport to Permafrost' },
     pohate = { item = 'Crimson Standard of Hate', text = 'Teleport: The Plane of Hate' },
+    polove = { item = 'Lovely Topiary', text = 'Teleport to Plane of Love' },
     -- [Q]
     -- [R]
     rathe = { item = 'Rathe Mountain Cart', text = 'Teleport to The Rathe Mountains' },
