@@ -136,7 +136,7 @@ local guildclickies = {
     mischief = { item = 'Mischievous Wall Torch', text = 'Teleport to Plane of Mischief' },
     mistmoore = { item = 'Castle of Mistmoore Throne', text = 'Teleport to Castle of Mistmoore' },
     misty = { item = 'Misty Thicket Halfling Bed', text = 'Teleport to Misty Thicket' },
-    morells = { item = 'Beacon of Vivid Dreams', text = 'Teleport: Morell\'s Castle' },
+    morells = { item = 'Beacon of Vivid Dreams', text = 'Teleport to Morell\'s Castle' },
     -- [N]
     nadox = { item = 'Nadox Chandelier', text = 'Teleport to Crypt of Nadox' },
     necropolis = { item = 'Effigy of the Necropolis', text = 'Teleport to Dragon Necropolis' },
@@ -156,7 +156,7 @@ local guildclickies = {
     paineel = { item = 'Bookshelf of Paineel', text = 'Teleport to Paineel' },
     permafrost = { item = 'Frozen Barbarian Adventurer', text = 'Teleport to Permafrost' },
     permafrost2 = { item = 'Frozen Barbarian Adventuress', text = 'Teleport to Permafrost' },
-    pohate = { item = 'Crimson Standard of Hate', text = 'Teleport: The Plane of Hate' },
+    pohate = { item = 'Crimson Standard of Hate', text = 'Teleport to Plane of Hate' },
     polove = { item = 'Lovely Topiary', text = 'Teleport to Plane of Love' },
     -- [Q]
     -- [R]
@@ -189,7 +189,7 @@ local guildclickies = {
     toxx = { item = 'Painting: Toxxulia Forest', text = 'Teleport to Toxxulia Forest' },
     trak = { item = 'Emperor Ganak Throne', text = 'Teleport to Trakanon\'s Teeth' },
     trak2 = { item = 'Statue: Iksar Bust', text = 'Teleport to Trakanon\'s Teeth' },
-    tranquility = { item = 'Placid Pillow Tuffet', text = 'Teleport: The Plane of Tranquility' },
+    tranquility = { item = 'Placid Pillow Tuffet', text = 'Teleport to Plane of Tranquility' },
     -- [U]
     umbral =  { item = 'Umbral Plains Scrying Bowl', text = 'Teleport to Umbral Plains' },
     -- [V]    
