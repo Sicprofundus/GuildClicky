@@ -33,6 +33,12 @@ local guildhallzonesbyID = {
     [751] = true, -- "Modest Guild Hall"
 }
 
+local function insideguildhall()
+    return guildhallzonesbyID[mq.TLO.Zone.ID()] == true
+end
+
+local bWasInGuildHall = false
+
 local colors = {
     -- self = IM_COL32(38, 70, 83, 255),
     -- group = IM_COL32(42, 157, 143, 255),
@@ -206,6 +212,12 @@ local guildclickies = {
     -- [#] 
 }
 
+local allClickyKeys = {}
+for k in pairs(guildclickies) do
+    table.insert(allClickyKeys, k)
+end
+table.sort(allClickyKeys)
+
 local zoneButtonLabels = {}
 local missingPortalClickies = {}
 local searchBuffer = ""
@@ -249,6 +261,17 @@ local function drawGuildClickyUI()
             ReportMissingPortals()
         end
     end
+    local inGuildHall = insideguildhall()
+    if not inGuildHall then
+        ImGui.TextColored(1, 0.8, 0, 1, 'Not in a guild hall: Self and Zone are disabled.')
+        ImGui.TextColored(1, 0.8, 0, 1, 'Other buttons only act on characters in a guild hall.')
+    end
+
+    local labels = zoneButtonLabels
+    if #labels == 0 then
+        labels = allClickyKeys
+    end
+
     local bufferSize = 64
     searchBuffer = ImGui.InputTextWithHint("##search", "zone name", searchBuffer, bufferSize)
 
@@ -257,7 +280,7 @@ local function drawGuildClickyUI()
     ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.None, 50)
     ImGui.TableSetupColumn("Command", ImGuiTableColumnFlags.None, 50)
     ImGui.TableHeadersRow()
-    for k, name in ipairs(zoneButtonLabels) do
+    for k, name in ipairs(labels) do
         local bdisplaybutton = false
 
         if string.find(name:lower(), searchBuffer:lower(), 1, true) then
@@ -284,13 +307,20 @@ local function drawGuildClickyUI()
                 end
 
                 iter = iter + 1
-                ImGui.PushStyleColor(ImGuiCol.Button, ui.color)        
+                local bDisableButton = (ui.command == 'x' or ui.command == '/dgza ') and not inGuildHall
+                ImGui.PushStyleColor(ImGuiCol.Button, ui.color)
+                if bDisableButton then
+                    ImGui.BeginDisabled()
+                end
                 if ImGui.Button(ui.label) then
                     if ui.command == 'x' then
                         mq.cmd('/guildclicky ', name)
                     else
                         mq.cmd(ui.command, '/guildclicky ', name)
                     end
+                end
+                if bDisableButton then
+                    ImGui.EndDisabled()
                 end
                 if ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone) then
                     if ImGui.BeginTooltip() then
@@ -392,15 +422,19 @@ end
 local function help()
     printMsg('\agGuildClicky available options include:')
     local keys = {}
-    for k in pairs(guildclickies) do
-        local v = guildclickies[k]
-        -- we need to check the .item here otherwise we won't report items that do more than 1 location.
-        if validateportal(v.item) then
-            table.insert(keys, k)
+    if insideguildhall() then
+        for k in pairs(guildclickies) do
+            local v = guildclickies[k]
+            -- we need to check the .item here otherwise we won't report items that do more than 1 location.
+            if validateportal(v.item) then
+                table.insert(keys, k)
+            end
         end
+        table.sort(keys)
+    else
+        printMsg('\ayNot in a guild hall, so this is every known clicky, not just the ones in your hall.')
+        keys = allClickyKeys
     end
-
-    table.sort(keys)
 
     for _, key in ipairs(keys) do
         local v = guildclickies[key]
@@ -425,6 +459,10 @@ local function bind_guildclicky(cmd)
     end
 
     if guildclickies[cmd] then
+        if not insideguildhall() then
+            printMsg('\arNot in a guild hall, ignoring \ag/gc %s', cmd)
+            return
+        end
         do_guildportal(guildclickies[cmd])
         return
     end
@@ -434,10 +472,6 @@ local function bind_guildclicky(cmd)
     printMsg('\ag%s\ax was \arinvalid.', cmd)
     printMsg(guildclickyhelp)
 
-end
-
-local function insideguildhall()
-    return guildhallzonesbyID[mq.TLO.Zone.ID()] == true
 end
 
 local function setup()
@@ -451,19 +485,21 @@ end
 
 local function main()
     while true do
-        if insideguildhall() and not bValidateComplete then
+        local inGuildHall = insideguildhall()
+
+        if inGuildHall and not bValidateComplete then
             mq.delay(3000)
-            sortvalidatedportals()
+            if insideguildhall() then
+                sortvalidatedportals()
+            end
         end
 
-        if bDisplayUI and not insideguildhall() then
+        if bWasInGuildHall and not inGuildHall then
             bDisplayUI = false
-        end
-
-        if not insideguildhall() and bValidateComplete then
             bValidateComplete = false
         end
 
+        bWasInGuildHall = inGuildHall
         mq.delay(500)
     end
 end
@@ -471,4 +507,4 @@ end
 -- set it the bind and such
 setup()
 -- run the main loop
-main()
+main()
