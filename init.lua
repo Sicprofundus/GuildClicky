@@ -25,6 +25,7 @@ local bValidateComplete = false
 -- GUI Control variables
 -- TODO: create option to allow always displayed in guild hall
 local bDisplayUI = false
+local framesSinceOpen = 0
 
 local guildhallzonesbyID = {
     [345] = true, -- "Guild Hall"
@@ -60,153 +61,195 @@ local ClickableUIButtons = {
     [5] = { label = 'A', command = '/dgae ',        tooltip = 'All',    color = colors.all }
 }
 
+local expansionList = {
+    { short = 'Classic', name = 'Original' },
+    { short = 'Kunark',  name = 'The Ruins of Kunark' },
+    { short = 'Velious', name = 'The Scars of Velious' },
+    { short = 'Luclin',  name = 'The Shadows of Luclin' },
+    { short = 'PoP',     name = 'The Planes of Power' },
+    { short = 'LoY',     name = 'The Legacy of Ykesha' },
+    { short = 'LDoN',    name = 'Lost Dungeons of Norrath' },
+    { short = 'GoD',     name = 'Gates of Discord' },
+    { short = 'OoW',     name = 'Omens of War' },
+    { short = 'DoN',     name = 'Dragons of Norrath' },
+    { short = 'DoDH',    name = 'Depths of Darkhollow' },
+    { short = 'PoR',     name = 'Prophecy of Ro' },
+    { short = 'TSS',     name = 'The Serpent\'s Spine' },
+    { short = 'TBS',     name = 'The Buried Sea' },
+    { short = 'SoF',     name = 'Secrets of Faydwer' },
+    { short = 'SoD',     name = 'Seeds of Destruction' },
+    { short = 'UF',      name = 'Underfoot' },
+    { short = 'HoT',     name = 'House of Thule' },
+    { short = 'VoA',     name = 'Veil of Alaris' },
+    { short = 'RoF',     name = 'Rain of Fear' },
+    { short = 'CotF',    name = 'Call of the Forsaken' },
+    { short = 'TDS',     name = 'The Darkened Sea' },
+    { short = 'TBM',     name = 'The Broken Mirror' },
+    { short = 'EoK',     name = 'Empires of Kunark' },
+    { short = 'RoS',     name = 'Ring of Scale' },
+    { short = 'TBL',     name = 'The Burning Lands' },
+    { short = 'ToV',     name = 'Torment of Velious' },
+    { short = 'CoV',     name = 'Claws of Veeshan' },
+    { short = 'ToL',     name = 'Terror of Luclin' },
+    { short = 'NoS',     name = 'Night of Shadows' },
+    { short = 'LS',      name = 'Laurion\'s Song' },
+    { short = 'TOB',     name = 'The Outer Brood' },
+    { short = 'SoR',     name = 'Shattering of Ro' },
+    { short = 'FoF',     name = 'Favors of Fortune' },
+}
+
+local expansionNames = {}
+for _, e in ipairs(expansionList) do
+    expansionNames[e.short] = e.name
+end
+
 -- this is not an exhaustive list and will get expanded
 -- please post in the discussion thread for additions
 local guildclickies = {
-    -- name = { item = '', text = '' },
+    -- name = { item = '', text = '', expansion = '' },
     -- [A]
-    abysmal = { item = 'The Grozmok Stone', text = 'Teleport to Abysmal Sea' },
-    akanon = { item = 'Shelf of Gnomish Spirits', text = 'Teleport to Ak\'Anon' },
-    akanon2 = { item = 'Ak`Anon Bubble Lamp', text = 'Teleport to Ak\'Anon' },
-    arena = { item = 'Ever-Burning Brazier of War', text = 'Teleport to the Arena' },
-    ashengate = { item = 'Seal of Ashengate', text = 'Teleport to Ashengate, Reliquary of the Scale' },
-    aureate = { item = 'Aureate Dragon Ring', text = 'Teleport to Aureate Covert' },
+    abysmal = { item = 'The Grozmok Stone', text = 'Teleport to Abysmal Sea', expansion = 'GoD' },
+    akanon = { item = 'Shelf of Gnomish Spirits', text = 'Teleport to Ak\'Anon', expansion = 'Classic' },
+    akanon2 = { item = 'Ak`Anon Bubble Lamp', text = 'Teleport to Ak\'Anon', expansion = 'Classic' },
+    arena = { item = 'Ever-Burning Brazier of War', text = 'Teleport to the Arena', expansion = 'Classic' },
+    ashengate = { item = 'Seal of Ashengate', text = 'Teleport to Ashengate, Reliquary of the Scale', expansion = 'TSS' },
+    aureate = { item = 'Aureate Dragon Ring', text = 'Teleport to Aureate Covert', expansion = 'TOB' },
     -- [B]
-    blackburrow = { item = 'Banner: Blackburrow', text = 'Teleport to Blackburrow' },
-    bloodykith = { item = 'Army of Light Barricade', text = 'Teleport to Bloody Kithikor' },
-    brells = { item = 'Temple Torchiere', text = 'Teleport to Brell\'s Temple' },
-    broodlands = { item = 'Draconic Shrine of the Brood', text = 'Teleport to The Broodlands' },
-    butcherblock = { item = 'Statue of Brell', text = 'Teleport to Butcherblock Mountains' },
+    blackburrow = { item = 'Banner: Blackburrow', text = 'Teleport to Blackburrow', expansion = 'Classic' },
+    bloodykith = { item = 'Army of Light Barricade', text = 'Teleport to Bloody Kithikor', expansion = 'SoD' },
+    brells = { item = 'Temple Torchiere', text = 'Teleport to Brell\'s Temple', expansion = 'UF' },
+    broodlands = { item = 'Draconic Shrine of the Brood', text = 'Teleport to The Broodlands', expansion = 'DoN' },
+    butcherblock = { item = 'Statue of Brell', text = 'Teleport to Butcherblock Mountains', expansion = 'Classic' },
     -- [C]
-    cabeast = { item = 'Placard: Tink N Babble', text = 'Teleport to East Cabilis' },
-    cabwest = { item = 'Brain in a Jar', text = 'Teleport to West Cabilis' },
-    crushbone = { item = 'Banner of Clan Crushbone', text = 'Teleport to Clan Crushbone' },
-    cobalt = { item = 'Skyshrine Dragon Brazier', text = 'Teleport to Cobalt Scar' },
-    crystalcaverns = { item = 'Painting: Froststone Gate', text = 'Teleport to Crystal Caverns' },
+    cabeast = { item = 'Placard: Tink N Babble', text = 'Teleport to East Cabilis', expansion = 'Kunark' },
+    cabwest = { item = 'Brain in a Jar', text = 'Teleport to West Cabilis', expansion = 'Kunark' },
+    crushbone = { item = 'Banner of Clan Crushbone', text = 'Teleport to Clan Crushbone', expansion = 'Classic' },
+    cobalt = { item = 'Skyshrine Dragon Brazier', text = 'Teleport to Cobalt Scar', expansion = 'CoV' },
+    crystalcaverns = { item = 'Painting: Froststone Gate', text = 'Teleport to Crystal Caverns', expansion = 'Velious' },
     -- [D]
-    drunder = { item = 'Painting: Drunder, the Fortress of Zek', text = 'Teleport to Drunder, Fortress of Zek' },
-    dulak = { item = 'Painting: Dulak\'s Harbor', text = 'Teleport to Dulak\'s Harbor' },
+    drunder = { item = 'Painting: Drunder, the Fortress of Zek', text = 'Teleport to Drunder, Fortress of Zek', expansion = 'PoP' },
+    dulak = { item = 'Painting: Dulak\'s Harbor', text = 'Teleport to Dulak\'s Harbor', expansion = 'LoY' },
     -- [E]
-    elddar = { item = 'Painting: Elddar Forest', text = 'Teleport to The Elddar Forest' },
-    epicenter = { item = 'Trinket of the Center', text = 'Teleport to Heart of Fear: The Epicenter' },
-    erudin = { item = 'Erudin Brazier', text = 'Teleport to Erudin' },
-    everfrost = { item = 'Claw Sconce Torch', text = 'Teleport to Everfrost' },
+    elddar = { item = 'Painting: Elddar Forest', text = 'Teleport to The Elddar Forest', expansion = 'PoR' },
+    epicenter = { item = 'Trinket of the Center', text = 'Teleport to Heart of Fear: The Epicenter', expansion = 'RoF' },
+    erudin = { item = 'Erudin Brazier', text = 'Teleport to Erudin', expansion = 'Classic' },
+    everfrost = { item = 'Claw Sconce Torch', text = 'Teleport to Everfrost', expansion = 'Classic' },
     -- [F]
-    feerrottb = { item = 'Ogrish Spit', text = 'Teleport to The Feerrott' },
-    felwithesouth = { item = 'Felwithe Candelabra', text = 'Teleport to Southern Felwithe' },
-    firiona = { item = 'Champion of Tunare Statue', text = 'Teleport to Firional Vie' },
-    freeportn = { item = 'Painting: Tassel\'s Tavern', text = 'Teleport to North Freeport' },
-    frontier = { item = 'Ancient Iksar Translocator Statue', text = 'Teleport to Frontier Mountains' },
-    froststone = { item = 'Froststone Crystal Echo', text = 'Teleport to Froststone' },
-    fury = { item = 'Oceanographer\'s Globe', text = 'Teleport to Hate\'s Fury' },
+    feerrottb = { item = 'Ogrish Spit', text = 'Teleport to The Feerrott', expansion = 'HoT' },
+    felwithesouth = { item = 'Felwithe Candelabra', text = 'Teleport to Southern Felwithe', expansion = 'Classic' },
+    firiona = { item = 'Champion of Tunare Statue', text = 'Teleport to Firional Vie', expansion = 'Kunark' },
+    freeportn = { item = 'Painting: Tassel\'s Tavern', text = 'Teleport to North Freeport', expansion = 'Classic' },
+    frontier = { item = 'Ancient Iksar Translocator Statue', text = 'Teleport to Frontier Mountains', expansion = 'EoK' },
+    froststone = { item = 'Froststone Crystal Echo', text = 'Teleport to Froststone', expansion = 'ToV' },
+    fury = { item = 'Oceanographer\'s Globe', text = 'Teleport to Hate\'s Fury', expansion = 'LoY' },
     -- [G]
-    gfaydark = { item = 'Torch of Kelethin', text = 'Teleport to Greater Faydark' },
-    gorowyn = { item = 'Gorowyn Translocator Lantern', text = 'Teleport to Skyfire Mountains' },
-    grimling = { item = 'Painting: Grimling Forest Outpost', text = 'Teleport to Grimling Forest' },
-    grobb = { item = 'Sign: Gunthak\'s Beltch', text = 'Teleport to Grobb' },
-    grobb2 = { item = 'All-Seeing Skull', text = 'Teleport to Grobb' },
-    grobb3 = { item = 'Darkone\'s Throne', text = 'Teleport to Grobb' },
-    grobb4 = { item = 'Troll\'s Butchery', text = 'Teleport to Grobb' },
-    growth = { item = 'Painting: Tunare\'s Tree', text = 'Teleport to Plane of Growth' },
-    gunthak = { item = 'Gunthak Altar', text = 'Teleport to the Gulf of Gunthak' },
+    gfaydark = { item = 'Torch of Kelethin', text = 'Teleport to Greater Faydark', expansion = 'Classic' },
+    gorowyn = { item = 'Gorowyn Translocator Lantern', text = 'Teleport to Skyfire Mountains', expansion = 'RoS' },
+    grimling = { item = 'Painting: Grimling Forest Outpost', text = 'Teleport to Grimling Forest', expansion = 'Luclin' },
+    grobb = { item = 'Sign: Gunthak\'s Beltch', text = 'Teleport to Grobb', expansion = 'Classic' },
+    grobb2 = { item = 'All-Seeing Skull', text = 'Teleport to Grobb', expansion = 'Classic' },
+    grobb3 = { item = 'Darkone\'s Throne', text = 'Teleport to Grobb', expansion = 'Classic' },
+    grobb4 = { item = 'Troll\'s Butchery', text = 'Teleport to Grobb', expansion = 'Classic' },
+    growth = { item = 'Painting: Tunare\'s Tree', text = 'Teleport to Plane of Growth', expansion = 'Velious' },
+    gunthak = { item = 'Gunthak Altar', text = 'Teleport to the Gulf of Gunthak', expansion = 'LoY' },
     -- [H]
-    health = { item = 'Cynosure of Health', text = 'Teleport to the Plane of Health' },
-    health2 = { item = 'Throne of the Prime Healer', text = 'Teleport to Plane of Health' },
-    halas = { item = 'Placard: Halas', text = 'Teleport to Halas' },
-    halas2 = { item = 'Mounted Snake Head', text = 'Teleport to Halas' },
-    halas3 = { item = 'Mounted Bear Head', text = 'Teleport to Halas' },
-    halas4 = { item = 'Mounted Tiger Head', text = 'Teleport to Halas' },
-    highkeep = { item = 'Painting: High Keep Serpent', text = 'Teleport to High Keep' },
-    highkeep2 = { item = 'Banner: The Knotted Serpent', text = 'Teleport to High Keep' },
-    hodstock = { item = 'Aureate Dragon Ring', text = 'Teleport to Hodstock Hills' },
-    hole = { item = 'Tattered Cazicite Banner', text = 'Teleport to The Ruins of Old Paineel' },
-    hollowshade = { item = 'Hollowshade Moor Bonfire', text = 'Teleport to Hollowshade Moor' },
+    health = { item = 'Cynosure of Health', text = 'Teleport to the Plane of Health', expansion = 'TBM' },
+    health2 = { item = 'Throne of the Prime Healer', text = 'Teleport to Plane of Health', expansion = 'TBM' },
+    halas = { item = 'Placard: Halas', text = 'Teleport to Halas', expansion = 'Classic' },
+    halas2 = { item = 'Mounted Snake Head', text = 'Teleport to Halas', expansion = 'Classic' },
+    halas3 = { item = 'Mounted Bear Head', text = 'Teleport to Halas', expansion = 'Classic' },
+    halas4 = { item = 'Mounted Tiger Head', text = 'Teleport to Halas', expansion = 'Classic' },
+    highkeep = { item = 'Painting: High Keep Serpent', text = 'Teleport to High Keep', expansion = 'Classic' },
+    highkeep2 = { item = 'Banner: The Knotted Serpent', text = 'Teleport to High Keep', expansion = 'Classic' },
+    hodstock = { item = 'Aureate Dragon Ring', text = 'Teleport to Hodstock Hills', expansion = 'TOB' },
+    hole = { item = 'Tattered Cazicite Banner', text = 'Teleport to The Ruins of Old Paineel', expansion = 'Classic' },
+    hollowshade = { item = 'Hollowshade Moor Bonfire', text = 'Teleport to Hollowshade Moor', expansion = 'Luclin' },
     -- [I]
-    iceclad = { item = 'Banner: Gnome Pirates', text = 'Teleport to Iceclad Ocean' },
-    icewell = { item = 'Dain\'s Throne Replica', text = 'Teleport to Icewell Keep' },
-    innothule = { item = 'Guktan Brazier', text = 'Teleport to Innothule Swamp' },
-    innovation = { item = 'Innovative Heli-Lamp', text = 'Teleport to Plane of Innovation' },
+    iceclad = { item = 'Banner: Gnome Pirates', text = 'Teleport to Iceclad Ocean', expansion = 'Velious' },
+    icewell = { item = 'Dain\'s Throne Replica', text = 'Teleport to Icewell Keep', expansion = 'Velious' },
+    innothule = { item = 'Guktan Brazier', text = 'Teleport to Innothule Swamp', expansion = 'Classic' },
+    innovation = { item = 'Innovative Heli-Lamp', text = 'Teleport to Plane of Innovation', expansion = 'PoP' },
     -- [J]
     -- [K]
-    kael = { item = 'Banner of the Frostborn Giants', text = 'Teleport to Kael Drakkel' },
-    kaladim = { item = 'Underfoot Monument', text = 'Teleport to North Kaladim' },
-    kithicor = { item = 'Painting: Kithicor Forest', text = 'Teleport to Kithicor Forrest' },
+    kael = { item = 'Banner of the Frostborn Giants', text = 'Teleport to Kael Drakkel', expansion = 'Velious' },
+    kaladim = { item = 'Underfoot Monument', text = 'Teleport to North Kaladim', expansion = 'Classic' },
+    kithicor = { item = 'Painting: Kithicor Forest', text = 'Teleport to Kithicor Forrest', expansion = 'Classic' },
     -- [L]
-    laurion = { item = 'Laurion\'s Door', text = 'Teleport to Laurion Inn' },
-    library = { item = 'Library Wall Sconce', text = 'Teleport to The Library' },
-    lfaydark = { item = 'Painting: Brownie Encampment', text = 'Teleport to Lesser Faydark' },
-    lobby = { item = 'Shabby Lobby Door', text = 'Open the Door to the Lobby' },
+    laurion = { item = 'Laurion\'s Door', text = 'Teleport to Laurion Inn', expansion = 'LS' },
+    library = { item = 'Library Wall Sconce', text = 'Teleport to The Library', expansion = 'HoT' },
+    lfaydark = { item = 'Painting: Brownie Encampment', text = 'Teleport to Lesser Faydark', expansion = 'Classic' },
+    lobby = { item = 'Shabby Lobby Door', text = 'Open the Door to the Lobby', expansion = 'Classic' },
     -- [M]
-    marr = { item = 'Statue of Mithaniel Marr', text = 'Teleport to The Temple of Marr' },
-    mesa = { item = 'Runed Dragon Totem', text = 'Teleport to Goru`kar Mesa' },
-    mischief = { item = 'Mischievous Wall Torch', text = 'Teleport to Plane of Mischief' },
-    mistmoore = { item = 'Castle of Mistmoore Throne', text = 'Teleport to Castle of Mistmoore' },
-    misty = { item = 'Misty Thicket Halfling Bed', text = 'Teleport to Misty Thicket' },
-    morells = { item = 'Beacon of Vivid Dreams', text = 'Teleport to Morell\'s Castle' },
+    marr = { item = 'Statue of Mithaniel Marr', text = 'Teleport to The Temple of Marr', expansion = 'PoP' },
+    mesa = { item = 'Runed Dragon Totem', text = 'Teleport to Goru`kar Mesa', expansion = 'TSS' },
+    mischief = { item = 'Mischievous Wall Torch', text = 'Teleport to Plane of Mischief', expansion = 'Velious' },
+    mistmoore = { item = 'Castle of Mistmoore Throne', text = 'Teleport to Castle of Mistmoore', expansion = 'Classic' },
+    misty = { item = 'Misty Thicket Halfling Bed', text = 'Teleport to Misty Thicket', expansion = 'Classic' },
+    morells = { item = 'Beacon of Vivid Dreams', text = 'Teleport to Morell\'s Castle', expansion = 'HoT' },
     -- [N]
-    nadox = { item = 'Nadox Chandelier', text = 'Teleport to Crypt of Nadox' },
-    necropolis = { item = 'Effigy of the Necropolis', text = 'Teleport to Dragon Necropolis' },
-    nedaria = { item = 'Painting: Nedaria\'s Landing', text = 'Teleport to Nedaria\'s Landing' },
-    neriak = { item = 'Painting: The Blind Fish', text = 'Teleport to Neriak - Commons' },
-    neriakc = { item = 'Painting: Toadstool Tavern', text = 'Teleport to Neriak - Commons' },
-    neriak3rd = { item = 'Painting: Maiden\'s Fancy', text = 'Teleport to Neriak - Third Gate' },
-    neriak4th = { item = 'Brazier of Eternal Malice', text = 'Teleport to Neriak - Fourth Gate' },
-    neriakfq = { item = 'Painting: Slugs Tavern', text = 'Teleport to Neriak - Foreign Quarter' },
-    nqeynos = { item = 'Coat of Arms: Qeynos', text = 'Teleport to North Qeynos' },
-    nqeynos2 = { item = 'Painting: Crow\'s Pub & Casino', text = 'Teleport to North Qeynos' },
-    nqeynos3 = { item = 'Banner: Traveler\'s Tapestry', text = 'Teleport to North Qeynos' },
+    nadox = { item = 'Nadox Chandelier', text = 'Teleport to Crypt of Nadox', expansion = 'LoY' },
+    necropolis = { item = 'Effigy of the Necropolis', text = 'Teleport to Dragon Necropolis', expansion = 'Velious' },
+    nedaria = { item = 'Painting: Nedaria\'s Landing', text = 'Teleport to Nedaria\'s Landing', expansion = 'Classic' },
+    neriak = { item = 'Painting: The Blind Fish', text = 'Teleport to Neriak - Commons', expansion = 'Classic' },
+    neriakc = { item = 'Painting: Toadstool Tavern', text = 'Teleport to Neriak - Commons', expansion = 'Classic' },
+    neriak3rd = { item = 'Painting: Maiden\'s Fancy', text = 'Teleport to Neriak - Third Gate', expansion = 'Classic' },
+    neriak4th = { item = 'Brazier of Eternal Malice', text = 'Teleport to Neriak - Fourth Gate', expansion = 'CotF' },
+    neriakfq = { item = 'Painting: Slugs Tavern', text = 'Teleport to Neriak - Foreign Quarter', expansion = 'Classic' },
+    nqeynos = { item = 'Coat of Arms: Qeynos', text = 'Teleport to North Qeynos', expansion = 'Classic' },
+    nqeynos2 = { item = 'Painting: Crow\'s Pub & Casino', text = 'Teleport to North Qeynos', expansion = 'Classic' },
+    nqeynos3 = { item = 'Banner: Traveler\'s Tapestry', text = 'Teleport to North Qeynos', expansion = 'Classic' },
     -- [O]
-    oggok = { item = 'Oggok Boulder Lounger', text = 'Teleport to Oggok' },
-    oot = { item = 'Islander Hammock', text = 'Teleport to Ocean of Tears' },
+    oggok = { item = 'Oggok Boulder Lounger', text = 'Teleport to Oggok', expansion = 'Classic' },
+    oot = { item = 'Islander Hammock', text = 'Teleport to Ocean of Tears', expansion = 'Classic' },
     -- [P]
-    paineel = { item = 'Bookshelf of Paineel', text = 'Teleport to Paineel' },
-    permafrost = { item = 'Frozen Barbarian Adventurer', text = 'Teleport to Permafrost' },
-    permafrost2 = { item = 'Frozen Barbarian Adventuress', text = 'Teleport to Permafrost' },
-    pohate = { item = 'Crimson Standard of Hate', text = 'Teleport to Plane of Hate' },
-    polove = { item = 'Lovely Topiary', text = 'Teleport to Plane of Love' },
+    paineel = { item = 'Bookshelf of Paineel', text = 'Teleport to Paineel', expansion = 'Classic' },
+    permafrost = { item = 'Frozen Barbarian Adventurer', text = 'Teleport to Permafrost', expansion = 'Classic' },
+    permafrost2 = { item = 'Frozen Barbarian Adventuress', text = 'Teleport to Permafrost', expansion = 'Classic' },
+    pohate = { item = 'Crimson Standard of Hate', text = 'Teleport to Plane of Hate', expansion = 'Classic' },
+    polove = { item = 'Lovely Topiary', text = 'Teleport to Plane of Love', expansion = 'FoF' },
     -- [Q]
     -- [R]
-    rathe = { item = 'Rathe Mountain Cart', text = 'Teleport to The Rathe Mountains' },
-    rivervale = { item = 'Rivervale Jumjum Cart', text = 'Teleport to Rivervale' },
-    runnyeye = { item = 'Runnyeye Adventurer\'s Head', text = 'Teleport to Liberated Citadel of Runnyeye' },
+    rathe = { item = 'Rathe Mountain Cart', text = 'Teleport to The Rathe Mountains', expansion = 'Classic' },
+    rivervale = { item = 'Rivervale Jumjum Cart', text = 'Teleport to Rivervale', expansion = 'Classic' },
+    runnyeye = { item = 'Runnyeye Adventurer\'s Head', text = 'Teleport to Liberated Citadel of Runnyeye', expansion = 'Classic' },
     -- [S]
-    sanctus = { item = 'Statue: Sanctus Seru', text = 'Teleport to Sanctus Seru' },
-    sanctus2 = { item = 'Banner: Sanctus Seru', text = 'Teleport to Sanctus Seru' },
-    scarredgrove = { item = 'Mithaniel Marr\'s Strategy Table', text = 'Teleport to Scarred Grove' },
-    seb = { item = 'Froglok Head in a Jar', text = 'Teleport to Old Sebilis' },
-    sharvhal = { item = 'Sculpted Vah Shir Effigy', text = 'Teleport to Shar Vahl' },
-    shadowhaven = { item = 'Shadow Haven Teleport Pad', text = 'Teleport to Shadow Haven' },
-    shadeweavers = { item = 'Banner of the Vah Shir Crest', text = 'Teleport to Shadeweaver\'s Thicket' },
-    skyshrine = { item = 'Skyshrine Claw Sconce', text = 'Teleport to Skyshrine' },
-    sqeynos = { item = 'Painting: Lion\'s Mane Tavern', text = 'Teleport to South Qeynos' },
-    stratos = { item = 'Stratos Fire Platform', text = 'Teleport to Stratos' },
-    steamfont = { item = 'Steamfont Lava Lamp', text = 'Teleport to Steamfont Mountains' },
-    steamfont2 = { item = 'Fantastic Fuel Orb', text = 'Teleport to Steamfont Mountains' },
-    stonebrunt = { item = 'Painting: Stonebrunt Mountains', text = 'Teleport to Stonebrunt Mountains' },
-    surefall = { item = 'Brazier: The Everburning Ruby', text = 'Teleport to Surefall Glade' },
-    surefall2 = { item = 'Painting: The Founder', text = 'Teleport to Surefall Glade' },
-    swamp = { item = 'Statue: Iksar Head', text = 'Teleport to Swamp of No Hope' },
-    ssra = { item = 'Ssraeshza Temple Sarcophagus', text = 'Teleport to Ssraeshza Temple' },
+    sanctus = { item = 'Statue: Sanctus Seru', text = 'Teleport to Sanctus Seru', expansion = 'Luclin' },
+    sanctus2 = { item = 'Banner: Sanctus Seru', text = 'Teleport to Sanctus Seru', expansion = 'Luclin' },
+    scarredgrove = { item = 'Mithaniel Marr\'s Strategy Table', text = 'Teleport to Scarred Grove', expansion = 'SoR' },
+    seb = { item = 'Froglok Head in a Jar', text = 'Teleport to Old Sebilis', expansion = 'Kunark' },
+    sharvhal = { item = 'Sculpted Vah Shir Effigy', text = 'Teleport to Shar Vahl', expansion = 'Luclin' },
+    shadowhaven = { item = 'Shadow Haven Teleport Pad', text = 'Teleport to Shadow Haven', expansion = 'NoS' },
+    shadeweavers = { item = 'Banner of the Vah Shir Crest', text = 'Teleport to Shadeweaver\'s Thicket', expansion = 'Luclin' },
+    skyshrine = { item = 'Skyshrine Claw Sconce', text = 'Teleport to Skyshrine', expansion = 'Velious' },
+    sqeynos = { item = 'Painting: Lion\'s Mane Tavern', text = 'Teleport to South Qeynos', expansion = 'Classic' },
+    stratos = { item = 'Stratos Fire Platform', text = 'Teleport to Stratos', expansion = 'TBL' },
+    steamfont = { item = 'Steamfont Lava Lamp', text = 'Teleport to Steamfont Mountains', expansion = 'Classic' },
+    steamfont2 = { item = 'Fantastic Fuel Orb', text = 'Teleport to Steamfont Mountains', expansion = 'Classic' },
+    stonebrunt = { item = 'Painting: Stonebrunt Mountains', text = 'Teleport to Stonebrunt Mountains', expansion = 'Classic' },
+    surefall = { item = 'Brazier: The Everburning Ruby', text = 'Teleport to Surefall Glade', expansion = 'Classic' },
+    surefall2 = { item = 'Painting: The Founder', text = 'Teleport to Surefall Glade', expansion = 'Classic' },
+    swamp = { item = 'Statue: Iksar Head', text = 'Teleport to Swamp of No Hope', expansion = 'Kunark' },
+    ssra = { item = 'Ssraeshza Temple Sarcophagus', text = 'Teleport to Ssraeshza Temple', expansion = 'Luclin' },
     -- [T]
-    takishruins = { item = 'Painting: Ruins of Takish-Hiz', text = 'Teleport to Ruins of Takish-Hiz' },
-    templeveeshan = { item = 'Banner of Veeshan', text = 'Teleport to The Temple of Veeshan' },
-    thurgadin = { item = 'Dwarven Ice Statue', text = 'Teleport to Thurgadin' },
-    tosk = { item = 'Statue of Toskirakk', text = 'Teleport to Toskirakk' },
-    toxx = { item = 'Painting: Toxxulia Forest', text = 'Teleport to Toxxulia Forest' },
-    trak = { item = 'Emperor Ganak Throne', text = 'Teleport to Trakanon\'s Teeth' },
-    trak2 = { item = 'Statue: Iksar Bust', text = 'Teleport to Trakanon\'s Teeth' },
-    tranquility = { item = 'Placid Pillow Tuffet', text = 'Teleport to Plane of Tranquility' },
+    takishruins = { item = 'Painting: Ruins of Takish-Hiz', text = 'Teleport to Ruins of Takish-Hiz', expansion = 'PoR' },
+    templeveeshan = { item = 'Banner of Veeshan', text = 'Teleport to The Temple of Veeshan', expansion = 'Velious' },
+    thurgadin = { item = 'Dwarven Ice Statue', text = 'Teleport to Thurgadin', expansion = 'Velious' },
+    tosk = { item = 'Statue of Toskirakk', text = 'Teleport to Toskirakk', expansion = 'SoD' },
+    toxx = { item = 'Painting: Toxxulia Forest', text = 'Teleport to Toxxulia Forest', expansion = 'Classic' },
+    trak = { item = 'Emperor Ganak Throne', text = 'Teleport to Trakanon\'s Teeth', expansion = 'Kunark' },
+    trak2 = { item = 'Statue: Iksar Bust', text = 'Teleport to Trakanon\'s Teeth', expansion = 'Kunark' },
+    tranquility = { item = 'Placid Pillow Tuffet', text = 'Teleport to Plane of Tranquility', expansion = 'PoP' },
     -- [U]
-    umbral =  { item = 'Umbral Plains Scrying Bowl', text = 'Teleport to Umbral Plains' },
+    umbral =  { item = 'Umbral Plains Scrying Bowl', text = 'Teleport to Umbral Plains', expansion = 'ToL' },
     -- [V]    
-    veksar = { item = 'Veksar Chandelier', text = 'Teleport to Veksar' },
-    vexthal = { item = 'Statue of Aten Ha Ra', text = 'Teleport to Vex Thal' },
+    veksar = { item = 'Veksar Chandelier', text = 'Teleport to Veksar', expansion = 'Kunark' },
+    vexthal = { item = 'Statue of Aten Ha Ra', text = 'Teleport to Vex Thal', expansion = 'Luclin' },
     -- [W]
-    war = { item = 'Plane of War Spire', text = 'Teleport to The Plane of War' },
-    warrens = { item = 'King Gragnar\'s Throne', text = 'Teleport to The Warrens' },
-    westernwastes = { item = 'Trinket of the Far Frozen Wastes', text = 'Teleport to Western Wastes' },
+    war = { item = 'Plane of War Spire', text = 'Teleport to The Plane of War', expansion = 'CotF' },
+    warrens = { item = 'King Gragnar\'s Throne', text = 'Teleport to The Warrens', expansion = 'Classic' },
+    westernwastes = { item = 'Trinket of the Far Frozen Wastes', text = 'Teleport to Western Wastes', expansion = 'Velious' },
     -- [X]
-    xorbb = { item = 'Painting: Throne of Xorbb', text = 'Teleport to Valley of King Xorbb' },
+    xorbb = { item = 'Painting: Throne of Xorbb', text = 'Teleport to Valley of King Xorbb', expansion = 'RoF' },
     -- [Y]
     -- [Z]
     -- [#] 
@@ -221,6 +264,7 @@ table.sort(allClickyKeys)
 local zoneButtonLabels = {}
 local missingPortalClickies = {}
 local searchBuffer = ""
+local selectedExpansion = ''
 
 local function validateportal(item)
     return ground.Search(item)() ~= nil
@@ -267,23 +311,53 @@ local function drawGuildClickyUI()
         ImGui.TextColored(1, 0.8, 0, 1, 'Other buttons only act on characters in a guild hall.')
     end
 
+    if inGuildHall and not bValidateComplete then
+        ImGui.Text('Checking which clickies are in this guild hall...')
+        return
+    end
+
     local labels = zoneButtonLabels
-    if #labels == 0 then
+    if not inGuildHall and #labels == 0 then
         labels = allClickyKeys
+    end
+
+    local availableExpansions = {}
+    for _, name in ipairs(labels) do
+        availableExpansions[guildclickies[name].expansion] = true
+    end
+
+    ImGui.SetNextItemWidth(200)
+    if ImGui.BeginCombo('##expansion', selectedExpansion == '' and 'All Expansions' or expansionNames[selectedExpansion]) then
+        if ImGui.Selectable('All Expansions', selectedExpansion == '') then
+            selectedExpansion = ''
+        end
+        for i = #expansionList, 1, -1 do
+            local e = expansionList[i]
+            if availableExpansions[e.short] then
+                if ImGui.Selectable(e.name, selectedExpansion == e.short) then
+                    selectedExpansion = e.short
+                end
+            end
+        end
+        ImGui.EndCombo()
     end
 
     local bufferSize = 64
     searchBuffer = ImGui.InputTextWithHint("##search", "zone name", searchBuffer, bufferSize)
 
     local flags = bit32.bor(ImGuiTableFlags.Borders, ImGuiTableFlags.RowBg)
-    if ImGui.BeginTable("buttons", 2, flags) then
-    ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.None, 50)
-    ImGui.TableSetupColumn("Command", ImGuiTableColumnFlags.None, 50)
+    if ImGui.BeginTable("buttons", 3, flags) then
+    ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthStretch)
+    ImGui.TableSetupColumn("Expansion", ImGuiTableColumnFlags.WidthFixed)
+    ImGui.TableSetupColumn("Command", ImGuiTableColumnFlags.WidthFixed)
     ImGui.TableHeadersRow()
     for k, name in ipairs(labels) do
         local bdisplaybutton = false
 
-        if string.find(name:lower(), searchBuffer:lower(), 1, true) then
+        local clicky = guildclickies[name]
+
+        if string.find(name:lower(), searchBuffer:lower(), 1, true)
+            and (selectedExpansion == '' or clicky.expansion == selectedExpansion) then
             bdisplaybutton = true
         end
 
@@ -294,11 +368,19 @@ local function drawGuildClickyUI()
             ImGui.Text(name)
             if ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone) then
                 if ImGui.BeginTooltip() then
-                    ImGui.Text(guildclickies[name].item)
+                    ImGui.Text(clicky.item)
                     ImGui.EndTooltip()
                 end
             end
             ImGui.TableSetColumnIndex(1)
+            ImGui.Text(clicky.expansion)
+            if ImGui.IsItemHovered(ImGuiHoveredFlags.DelayNone) then
+                if ImGui.BeginTooltip() then
+                    ImGui.Text(expansionNames[clicky.expansion] or clicky.expansion)
+                    ImGui.EndTooltip()
+                end
+            end
+            ImGui.TableSetColumnIndex(2)
             --ImGui.TableHeader("Command")
             local iter = 0
             for _, ui in ipairs(ClickableUIButtons) do
@@ -339,10 +421,20 @@ local function drawGuildClickyUI()
     end
     ImGui.EndTable()
     end
+
+    local _, blank = ImGui.GetContentRegionAvail()
+    if framesSinceOpen > 3 and ImGui.GetScrollMaxY() == 0 and blank > 1 then
+        ImGui.SetWindowSize(ImGui.GetWindowWidth(), ImGui.GetWindowHeight() - blank)
+    end
 end
 
 local function GuildClickyUI()
+    if not bDisplayUI then
+        framesSinceOpen = 0
+    end
+
     if bDisplayUI then
+        framesSinceOpen = framesSinceOpen + 1
         ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 10)
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 50)
         ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 5)
@@ -438,7 +530,7 @@ local function help()
 
     for _, key in ipairs(keys) do
         local v = guildclickies[key]
-        printMsg('\ao\"/gc %s\" \arto use \ag%s \arto \ao%s', key, v.item, v.text)
+        printMsg('\ao\"/gc %s\" \arto use \ag%s \arto \ao%s \aw[%s]', key, v.item, v.text, v.expansion)
     end
 end
 
